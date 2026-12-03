@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { DutyTime, useCompactLayout } from "../../components/compact";
 import { Button } from "../../components/ui/button";
 import {
   BadgeIcon,
@@ -14,9 +15,17 @@ import { useRoster } from "../../app/store";
 import type { Shift, Holiday, Tone } from "../../domain/model";
 import { label } from "../../domain/dates";
 export function Shifts() {
+  const compact = useCompactLayout();
   const { data, change } = useRoster(),
     [edit, setEdit] = useState<Shift | "new" | null>(null);
   const s = edit && edit !== "new" ? edit : undefined;
+  function remove(shift: Shift) {
+    if (confirm("Remove this shift template from future rosters?"))
+      void change((d) => ({
+        ...d,
+        shifts: d.shifts.filter((x) => x.id !== shift.id),
+      }));
+  }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
@@ -58,7 +67,33 @@ export function Shifts() {
         }
       />
       <Panel title="Configured shifts">
-        {data.shifts.length ? (
+        {compact && data.shifts.length > 0 ? (
+          <div className="record-list">
+            {data.shifts.map((shift) => (
+              <article key={shift.id} className="record-card" aria-label={shift.name}>
+                <header className="record-head">
+                  <div className="person">
+                    <BadgeIcon tone={shift.tone} night={shift.night} />
+                    <h3>{shift.name}</h3>
+                  </div>
+                  <DutyTime start={shift.start} end={shift.end} />
+                </header>
+                <p className="staffing">
+                  {shift.count} doctor{shift.count === 1 ? "" : "s"} required
+                  {shift.offSite && " · Off-site"}
+                </p>
+                <div className="record-actions">
+                  <Button variant="outline" onClick={() => setEdit(shift)}>
+                    <Pencil size={15} /> Edit
+                  </Button>
+                  <Button variant="outline" className="remove-action" onClick={() => remove(shift)}>
+                    <Trash2 size={15} /> Delete
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : data.shifts.length ? (
           <div className="table-wrap">
             <table>
               <thead>
@@ -98,17 +133,7 @@ export function Shifts() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
-                            if (
-                              confirm(
-                                "Remove this shift template from future rosters?",
-                              )
-                            )
-                              void change((d) => ({
-                                ...d,
-                                shifts: d.shifts.filter((x) => x.id !== s.id),
-                              }));
-                          }}
+                          onClick={() => remove(s)}
                         >
                           Remove
                         </Button>

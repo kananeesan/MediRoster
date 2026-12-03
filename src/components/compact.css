@@ -1,0 +1,149 @@
+@media screen and (max-width: 640px) {
+  .record-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+  :is([data-section="doctors"], [data-section="availability"]) .filter {
+    max-width: none;
+    margin: 12px 12px 0;
+  }
+  .record-card {
+    border: 1px solid #364b63;
+    border-radius: 12px;
+    padding: 12px;
+    background: linear-gradient(125deg, #142338, var(--surface));
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .record-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .record-card h3 {
+    font-weight: 700;
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+  .record-card .person,
+  .record-card .person > div {
+    min-width: 0;
+  }
+  .record-card .avatar,
+  .record-card .shift-icon {
+    width: 36px;
+    height: 36px;
+    flex: none;
+  }
+  .record-card .person small,
+  .record-card .pill {
+    font-size: 0.78rem;
+  }
+  .record-fields {
+    display: grid;
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
+    gap: 5px 16px;
+    border-top: 1px solid var(--line);
+    margin: 10px 0 12px;
+    padding-top: 9px;
+  }
+  .record-fields dt,
+  .record-card .staffing {
+    color: var(--muted);
+  }
+  .record-card .staffing { margin: 6px 0 10px; }
+  .record-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+  .record-card .btn {
+    flex: 1 auto;
+    padding: 7px 9px;
+    min-height: 44px;
+    background: var(--field);
+    border-color: #485f79;
+  }
+  .record-card .icon-action { flex: 0 0 44px; }
+  .record-card .remove-action { color: var(--rose); }
+  .record-card .availability-action {
+    width: 100%;
+    border-color: var(--cyan);
+  }
+  .duty-time {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-weight: 650;
+    text-align: right;
+  }
+  .duty-time small { color: var(--violet); }
+  .roster-detail .roster-controls {
+    padding: 12px;
+    justify-content: center;
+  }
+  .roster-controls .actions[hidden] { display: none; }
+  .roster-controls .segmented { width: 100%; }
+  .roster-controls .segmented button {
+    min-height: 40px;
+    flex: 1;
+    justify-content: center;
+    font-size: 0.875rem;
+  }
+  .roster-controls .segmented button[aria-pressed="true"] {
+    background: var(--cyan);
+    color: var(--canvas);
+    font-weight: 650;
+  }
+  .roster-controls + .record-list { padding-top: 0; }
+  .roster-day { padding: 0; }
+  .roster-day > header {
+    background: #25354c;
+    border-radius: 11px 11px 0 0;
+    padding: 10px 12px;
+  }
+  .roster-position {
+    padding: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .roster-position[data-alert="true"] { box-shadow: inset 3px 0 var(--amber); }
+  .roster-position .record-head { margin-bottom: 8px; }
+  .roster-position .pill { white-space: normal; min-width: 0; }
+  .assignment-picker {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--field);
+    border: 1px solid #485f79;
+    border-radius: 8px;
+    padding: 9px 11px;
+    min-height: 44px;
+    font-weight: 600;
+  }
+  .assignment-picker svg { flex: none; color: var(--cyan); }
+  .assignment-picker > span, .record-head h3 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .assignment-picker select {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .assignment-picker:focus-within {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+  .roster-detail .calendar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .roster-detail, dialog { overflow-wrap: anywhere; }
+  :is([data-section="doctors"], [data-section="availability"], [data-section="shifts"],
+      [data-section="roster"], [data-section="history"]) :is(input:not([type="checkbox"]), select) {
+    font-size: 1rem;
+  }
+}

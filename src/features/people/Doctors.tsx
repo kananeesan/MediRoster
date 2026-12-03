@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Plus, Search, Pencil, CalendarDays } from "lucide-react";
+import { Plus, Search, Pencil, CalendarDays, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { useCompactLayout } from "../../components/compact";
+import { dayMs, DAY } from "../../domain/dates";
 import { useRoster } from "../../app/store";
 import type { Doctor } from "../../domain/model";
 import {
@@ -15,6 +17,21 @@ import {
 import { Button } from "../../components/ui/button";
 import { partnerMap, setPartner } from "../../domain/partners";
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const fullDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
+function datesAway(dates: string[]) {
+  const sorted = [...dates].sort().map(dayMs);
+  const ranges: string[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const start = sorted[i];
+    while (sorted[i + 1] === sorted[i] + DAY) i++;
+    ranges.push(dateFormat.formatRange(start, sorted[i]));
+  }
+  return ranges.join(", ") || "None";
+}
 function DoctorForm({ doctor, close }: { doctor?: Doctor; close: () => void }) {
   const { data, change } = useRoster();
   const partners = partnerMap(data.partnerPairs);
@@ -210,6 +227,7 @@ function AvailabilityForm({
   );
 }
 export function Doctors({ availability = false }: { availability?: boolean }) {
+  const compact = useCompactLayout();
   const { data, change } = useRoster(),
     [search, setSearch] = useState(""),
     [editing, setEditing] = useState<Doctor | "new" | null>(null),
@@ -222,6 +240,15 @@ export function Doctors({ availability = false }: { availability?: boolean }) {
       .toLowerCase()
       .includes(search.toLowerCase()),
   );
+  function toggleActive(p: Doctor) {
+    if (p.active && !confirm("Deactivate " + p.name + " for duty?")) return;
+    void change((d) => ({
+      ...d,
+      doctors: d.doctors.map((x) =>
+        x.id === p.id ? { ...x, active: !p.active } : x,
+      ),
+    }), p.active ? "Doctor deactivated" : "Doctor activated");
+  }
   async function remove(p: Doctor) {
     if (confirm("Remove " + p.name + " from the directory?"))
       await change((d) => {
@@ -264,12 +291,66 @@ export function Doctors({ availability = false }: { availability?: boolean }) {
           <Search size={16} />
           <input
             aria-label="Search doctors"
-            placeholder="Search by name, ID or specialty"
+            placeholder={compact ? "Name, ID or specialty" : "Search by name, ID or specialty"}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        {list.length ? (
+        {compact && list.length > 0 ? (
+          <div className="record-list">
+            {list.map((d) => (
+              <article className="record-card" key={d.id} aria-label={d.name}>
+                <header className="record-head">
+                  <div className="person">
+                    <Avatar name={d.name} />
+                    <div><h3>{d.name}</h3><small>{d.id}</small></div>
+                  </div>
+                  <Pill tone={d.active ? "teal" : "slate"}>
+                    {d.active ? "Active" : "Inactive"}
+                  </Pill>
+                </header>
+                {availability ? (
+                  <>
+                    <dl className="record-fields">
+                      <dt>Recurring days off</dt>
+                      <dd>{d.weekdaysOff.map((i) => fullDays[i]).join(", ") || "None"}</dd>
+                      <dt>Dates away</dt>
+                      <dd>{datesAway(d.unavailable)}</dd>
+                    </dl>
+                    <Button variant="outline" className="availability-action"
+                      onClick={() => setAvailable(d)}>
+                      <CalendarDays size={16} /> Edit availability
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <dl className="record-fields">
+                      <dt>Specialty</dt><dd>{d.specialty || "Not provided"}</dd>
+                      <dt>Contact</dt><dd>{d.contact || "Not provided"}</dd>
+                      {partners.has(d.id) && (
+                        <><dt>Shift partner</dt><dd>{names.get(partners.get(d.id)!)}</dd></>
+                      )}
+                    </dl>
+                    <div className="record-actions">
+                      <Button variant="outline" onClick={() => setEditing(d)}>
+                        <Pencil size={15} /> Edit
+                      </Button>
+                      <Button variant="outline" onClick={() => toggleActive(d)}>
+                        {d.active ? <UserMinus size={15} /> : <UserPlus size={15} />}
+                        {d.active ? "Deactivate" : "Activate"}
+                      </Button>
+                      <Button variant="outline" className="remove-action icon-action"
+                        aria-label={"Remove " + d.name} title="Remove doctor"
+                        onClick={() => remove(d)}>
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </article>
+            ))}
+          </div>
+        ) : list.length ? (
           <div className="table-wrap">
             <table>
               <thead>

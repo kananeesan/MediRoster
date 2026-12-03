@@ -1,3 +1,4 @@
+import { DutyTime, useCompactLayout } from "../../components/compact";
 import { PartnerSummary } from "./PartnerSummary";
 import { ClearRosterButton } from "./ClearRosterButton";
 import { useState, type FormEvent } from "react";
@@ -10,6 +11,8 @@ import {
   UsersRound,
   Clock3,
   Table2,
+  List,
+  ChevronDown,
   LockKeyhole,
   ArrowLeftRight,
   Printer,
@@ -249,6 +252,70 @@ export function RosterView({
   const editableTeam = data.doctors.filter(
     (d) => d.active && r.doctorIds.includes(d.id),
   );
+  const compact = useCompactLayout();
+  function assignment(s: Slot) {
+    return (
+      <select
+        aria-label={"Assign " + s.date + " " + s.name}
+        value={s.doctor}
+        onChange={(e) => {
+          const value = e.target.value;
+          void change(
+            (d) => adjust(d, { [s.id]: value }),
+            "Assignment updated",
+          );
+        }}
+      >
+        <option value="">Open position</option>
+        {s.doctor && !editableTeam.some((d) => d.id === s.doctor) && (
+          <option value={s.doctor}>{name(s)}</option>
+        )}
+        {editableTeam.map((d) => {
+          const reason = issue(data, r, { ...s, doctor: d.id }, all);
+          return (
+            <option key={d.id} value={d.id} disabled={!!reason}>
+              {d.name}
+              {reason ? " · " + reason : ""}
+            </option>
+          );
+        })}
+      </select>
+    );
+  }
+  function dayCard(date: string) {
+    const slots = r.slots.filter((s) => s.date === date);
+    const holiday = slots[0]?.holiday;
+    return (
+      <article key={date} className="record-card roster-day">
+        <header>
+          <h3>{label(date, { weekday: "short", day: "numeric", month: "short" })}</h3>
+          {holiday && <small className="holiday">{holiday}</small>}
+        </header>
+        {slots.map((s) => {
+          const problem = editable ? issue(data, r, s, all) : "";
+          return (
+            <div key={s.id} className="roster-position" data-alert={!!problem}>
+              <div className="record-head">
+                <Pill tone={s.tone}>{s.name}</Pill>
+                <DutyTime start={s.start} end={s.end} />
+              </div>
+              {editable ? (
+                <div className="assignment-picker">
+                  {/* Let the selected name wrap while retaining the native picker. */}
+                  <span aria-hidden="true">{byId.get(s.doctor) || name(s)}</span>
+                  <ChevronDown size={18} aria-hidden="true" />
+                  {assignment(s)}
+                </div>
+              ) : (
+                <b>{name(s)}</b>
+              )}
+              {problem && <small className="holiday">{problem}</small>}
+            </div>
+          );
+        })}
+      </article>
+    );
+  }
   function row(s: Slot, print: boolean) {
     const problem = editable && !print ? issue(data, r, s, all) : "";
     return (
@@ -267,31 +334,7 @@ export function RosterView({
         <td>
           {editable && !print ? (
             <>
-              <select
-                aria-label={"Assign " + s.date + " " + s.name}
-                value={s.doctor}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  void change(
-                    (d) => adjust(d, { [s.id]: value }),
-                    "Assignment updated",
-                  );
-                }}
-              >
-                <option value="">Open position</option>
-                {s.doctor && !editableTeam.some((d) => d.id === s.doctor) && (
-                  <option value={s.doctor}>{name(s)}</option>
-                )}
-                {editableTeam.map((d) => {
-                  const reason = issue(data, r, { ...s, doctor: d.id }, all);
-                  return (
-                    <option key={d.id} value={d.id} disabled={!!reason}>
-                      {d.name}
-                      {reason ? " · " + reason : ""}
-                    </option>
-                  );
-                })}
-              </select>
+              {assignment(s)}
               {problem && <small className="holiday">{problem}</small>}
             </>
           ) : (
@@ -388,15 +431,15 @@ export function RosterView({
               onClick={() => setView(v)}
             >
               {v === "table" ? (
-                <Table2 size={15} />
+                compact ? <List size={15} /> : <Table2 size={15} />
               ) : (
                 <CalendarDays size={15} />
               )}{" "}
-              {v}
+              {compact && v === "table" ? "List" : v}
             </button>
           ))}
         </div>
-        <div className="actions">
+        <div className="actions" hidden={compact && pages === 1}>
           <Button
             size="sm"
             variant="outline"
@@ -418,7 +461,9 @@ export function RosterView({
           </Button>
         </div>
       </div>
-      {view === "table" ? (
+      {view === "table" && compact ? (
+        <div className="record-list no-print">{visible.map(dayCard)}</div>
+      ) : view === "table" ? (
         <div className="table-wrap no-print">
           <table>
             {head}
